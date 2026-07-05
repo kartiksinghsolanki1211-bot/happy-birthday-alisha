@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday Alisha!</title>
+    <!-- Google Fonts for beautiful, high-quality typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Montserrat:wght@300;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #050510;
+            overflow: hidden;
+            font-family: 'Montserrat', sans-serif;
+            color: #fff;
+            height: 100vh;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        #uiOverlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+        }
+
+        .hidden {
+            opacity: 0;
+            transform: scale(0.85);
+            transition: all 1.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .visible {
+            opacity: 1 !important;
+            transform: scale(1) !important;
+        }
+
+        /* Typography Styling */
+        #birthdayText {
+            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            text-shadow: 0 0 20px rgba(255, 105, 180, 0.8), 0 0 40px rgba(0, 242, 254, 0.5);
+            background: linear-gradient(45deg, #ff758c, #ff7eb3, #00f2fe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        /* Cake & Letter Layout */
+        #cakeContainer {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 20px;
+            pointer-events: auto;
+        }
+
+        #letterPaper {
+            font-family: 'Caveat', cursive;
+            background: #fdf6e2;
+            color: #4a3728;
+            padding: 15px 30px;
+            font-size: 2rem;
+            border-radius: 4px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5), inset 0 0 10px rgba(0,0,0,0.1);
+            transform: rotate(-2deg);
+            margin-bottom: 40px;
+            border-left: 5px solid #e6c280;
+            max-width: 90%;
+            text-align: center;
+        }
+
+        /* CSS Cake Art */
+        .cake {
+            position: relative;
+            width: 180px;
+            height: 120px;
+            margin-bottom: 30px;
+        }
+
+        .bottom-layer, .top-layer {
+            position: absolute;
+            width: 100%;
+            background: linear-gradient(to right, #6f4e37, #8b5a2b);
+            border-radius: 10px 10px 4px 4px;
+            box-shadow: inset 0 5px 0 #fff;
+        }
+
+        .bottom-layer {
+            height: 60px;
+            bottom: 0;
+        }
+
+        .top-layer {
+            height: 50px;
+            bottom: 55px;
+            width: 150px;
+            left: 15px;
+        }
+
+        .candle {
+            position: absolute;
+            width: 8px;
+            height: 40px;
+            background: linear-gradient(to right, #ff4e50, #f9d423);
+            top: -35px;
+            left: 86px;
+            border-radius: 3px;
+        }
+
+        .flame {
+            position: absolute;
+            width: 12px;
+            height: 20px;
+            background: #ff9d00;
+            border-radius: 50% 50% 20% 20%;
+            top: -23px;
+            left: -2px;
+            box-shadow: 0 0 10px #ff9d00, 0 0 20px #ff4e50;
+            animation: flicker 0.1s infinite alternate;
+        }
+
+        @keyframes flicker {
+            0% { transform: scale(1) rotate(-2deg); }
+            100% { transform: scale(1.1) rotate(2deg); }
+        }
+
+        /* Button styling */
+        #cutCakeBtn {
+            padding: 12px 35px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #fff;
+            background: linear-gradient(45deg, #ff416c, #ff4b2b);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(255, 65, 108, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        #cutCakeBtn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(255, 65, 108, 0.6);
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="animationCanvas"></canvas>
+
+    <div id="uiOverlay">
+        <h1 id="birthdayText" class="hidden">Happy Birthday Alisha</h1>
+        
+        <div id="cakeContainer" class="hidden">
+            <div id="letterPaper">make a wish lazzy perfectionest</div>
+            <div class="cake">
+                <div class="candle">
+                    <div class="flame" id="candleFlame"></div>
+                </div>
+                <div class="top-layer"></div>
+                <div class="bottom-layer"></div>
+            </div>
+            <button id="cutCakeBtn">Cut the Cake 🎂</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('animationCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+
+        let timelineStage = 0; 
+        let stageTimer = 0;
+
+        let particles = [];
+        let balloons = [];
+
+        let flowerRadius = 0;
+        let maxFlowerRadius = Math.min(width, height) * 0.25;
+        let flowerOpacity = 0;
+
+        window.addEventListener('resize', () => {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            maxFlowerRadius = Math.min(width, height) * 0.25;
+        });
+
+        const random = (min, max) => Math.random() * (max - min) + min;
+
+        class Particle {
+            constructor(x, y, color, type = 'firework') {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.type = type;
+                
+                if (type === 'fire') {
+                    this.vx = random(-1.5, 1.5);
+                    this.vy = random(-3, -0.5);
+                    this.alpha = 1;
+                    this.decay = random(0.015, 0.03);
+                    this.radius = random(2, 6);
+                } else { 
+                    const angle = random(0, Math.PI * 2);
+                    const speed = random(2, 7);
+                    this.vx = Math.cos(angle) * speed;
+                    this.vy = Math.sin(angle) * speed;
+                    this.alpha = 1;
+                    this.decay = random(0.01, 0.02);
+                    this.gravity = 0.06;
+                    this.radius = random(1, 3);
+                }
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.type === 'firework') this.vy += this.gravity;
+                this.alpha -= this.decay;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = this.color;
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        class Balloon {
+            constructor() {
+                this.x = random(50, width - 50);
+                this.y = height + random(20, 200);
+                this.radius = random(25, 40);
+                this.speed = random(1.5, 3.5);
+                this.color = `hsl(${random(0, 360)}, 85%, 65%)`;
+                this.swingSpeed = random(0.01, 0.03);
+                this.swingRange = random(1, 3);
+                this.angle = random(0, 100);
+            }
+
+            update() {
+                this.y -= this.speed;
+                this.angle += this.swingSpeed;
+                this.x += Math.sin(this.angle) * this.swingRange * 0.5;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.beginPath();
+                ctx.ellipse(this.x, this.y, this.radius * 0.8, this.radius, 0, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y + this.radius);
+                ctx.lineTo(this.x - 5, this.y + this.radius + 7);
+                ctx.lineTo(this.x + 5, this.y + this.radius + 7);
+                ctx.closePath();
+                ctx.fillStyle = this.color;
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y + this.radius + 7);
+                ctx.lineTo(this.x + Math.sin(this.angle)*5, this.y + this.radius + 40);
+                ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        function drawMathematicalFlower(centerX, centerY, radius, opacity, petalCount = 8) {
+            ctx.save();
+            ctx.globalAlpha = opacity;
+            ctx.translate(centerX, centerY);
+            
+            for (let i = 0; i < petalCount; i++) {
+                ctx.rotate((Math.PI * 2) / petalCount);
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.bezierCurveTo(-radius/2, -radius/2, -radius/2, -radius, 0, -radius);
+                ctx.bezierCurveTo(radius/2, -radius, radius/2, -radius/2, 0, 0);
+                
+                ctx.fillStyle = 'rgba(255, 20, 147, 0.3)'; 
+                ctx.fill();
+                ctx.strokeStyle = '#ff69b4';
+                ctx.lineWidth = 2;
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = '#ff1493';
+                ctx.stroke();
+            }
+            
+            ctx.beginPath();
+            ctx.arc(0, 0, radius * 0.2, 0, Math.PI * 2);
+            ctx.fillStyle = '#fff7e6';
+            ctx.shadowBlur = 30;
+            ctx.shadowColor = '#ffaa00';
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function launchFirework() {
+            const targetX = random(width * 0.2, width * 0.8);
+            const targetY = random(height * 0.15, height * 0.45);
+            const colors = ['#ff3366', '#00f2fe', '#f9d423', '#4facfe', '#ff0844', '#b1f2ff'];
+            const chosenColor = colors[Math.floor(Math.random() * colors.length)];
+            
+            for (let i = 0; i < 80; i++) {
+                particles.push(new Particle(targetX, targetY, chosenColor, 'firework'));
+            }
+        }
+
+        function animate() {
+            ctx.fillStyle = 'rgba(5, 5, 16, 0.15)';
+            ctx.fillRect(0, 0, width, height);
+            
+            stageTimer++;
+            const centerX = width / 2;
+            const centerY = height / 2;
+
+            if (timelineStage === 0) {
+                if (flowerRadius < maxFlowerRadius) flowerRadius += maxFlowerRadius / 90; 
+                if (flowerOpacity < 1) flowerOpacity += 0.015;
+                
+                drawMathematicalFlower(centerX, centerY, flowerRadius, flowerOpacity);
+                
+                if (stageTimer > 120) { 
+                    timelineStage = 1;
+                    stageTimer = 0;
+                }
+            }
+            
+            else if (timelineStage === 1) {
+                drawMathematicalFlower(centerX, centerY, flowerRadius, flowerOpacity);
+                
+                if (stageTimer < 100) {
+                    for (let i = 0; i < 4; i++) {
+                        particles.push(new Particle(centerX + random(-10,10), centerY + random(-10,10), '#ff4e50', 'fire'));
+                        particles.push(new Particle(centerX + random(-5,5), centerY + random(-5,5), '#f9d423', 'fire'));
+                    }
+                }
+                
+                if (stageTimer === 110) {
+                    flowerOpacity = 0; 
+                    for(let i=0; i<150; i++) {
+                        particles.push(new Particle(centerX, centerY, `hsl(${random(0, 45)}, 100%, 60%)`, 'firework'));
+                    }
+                }
+                
+                if (stageTimer > 140) {
+                    timelineStage = 2;
+                    stageTimer = 0;
+                }
+            }
+            
+            else if (timelineStage === 2) {
+                if (stageTimer % 25 === 0) {
+                    launchFirework();
+                }
+                
+                if (stageTimer === 60) {
+                    document.getElementById('birthdayText').classList.add('visible');
+                    document.getElementById('cakeContainer').classList.add('visible');
+                }
+                
+                if (stageTimer > 160) {
+                    timelineStage = 3;
+                    stageTimer = 0;
+                }
+            }
+            
+            else if (timelineStage === 3) {
+                if (stageTimer % 10 === 0 && balloons.length < 75) {
+                    balloons.push(new Balloon());
+                }
+                if (stageTimer % 75 === 0) {
+                    launchFirework();
+                }
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                particles[i].draw();
+                if (particles[i].alpha <= 0) particles.splice(i, 1);
+            }
+
+            for (let i = balloons.length - 1; i >= 0; i--) {
+                balloons[i].update();
+                balloons[i].draw();
+                if (balloons[i].y < -60) {
+                    balloons.splice(i, 1);
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        document.getElementById('cutCakeBtn').addEventListener('click', function() {
+            const flame = document.getElementById('candleFlame');
+            if(flame) flame.style.display = 'none';
+            
+            const btnRect = this.getBoundingClientRect();
+            for(let i=0; i<100; i++) {
+                particles.push(new Particle(
+                    btnRect.left + (btnRect.width/2), 
+                    btnRect.top - 40, 
+                    `hsl(${random(0,360)}, 100%, 70%)`, 
+                    'firework'
+                ));
+            }
+            
+            this.innerText = "Cake Cut Successfully! 🎉";
+            this.style.background = "linear-gradient(45deg, #11998e, #38ef7d)";
+            this.style.pointerEvents = "none";
+        });
+
+        animate();
+    </script>
+</body>
+</html>
